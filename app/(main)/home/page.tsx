@@ -6,14 +6,14 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { AnimatedCounter, GlowCard } from '@/components/animated';
 import { HomePageSkeleton } from '@/components/animated/Skeleton';
+import WeekCalendar from '@/components/WeekCalendar';
 import { motion } from 'framer-motion';
 import { Play, Flame, TrendingUp, ArrowRight, Dumbbell, Settings } from 'lucide-react';
 import { WorkoutWithExercises } from '@/types';
-import { format, startOfWeek, addDays } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { startOfWeek } from 'date-fns';
 
 export default function HomePage() {
   const router = useRouter();
@@ -21,7 +21,8 @@ export default function HomePage() {
   const [todayWorkout, setTodayWorkout] = useState<WorkoutWithExercises | null>(null);
   const [completedCount, setCompletedCount] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [weekDays, setWeekDays] = useState<any[]>([]);
+  const [completedWorkouts, setCompletedWorkouts] = useState<any[]>([]);
+  const [manualWorkouts, setManualWorkouts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -96,6 +97,15 @@ export default function HomePage() {
       .gte('completed_at', startOfThisWeek.toISOString());
 
     setCompletedCount(completedThisWeek?.length || 0);
+    setCompletedWorkouts(completedThisWeek || []);
+
+    // Busca treinos manuais
+    const { data: manualData } = await supabase
+      .from('manual_workouts')
+      .select('workout_date')
+      .eq('user_id', user.id);
+    
+    setManualWorkouts(manualData || []);
 
     // Calcula streak
     const { data: allCompleted } = await supabase
@@ -125,22 +135,6 @@ export default function HomePage() {
     }
     setStreak(streakCount);
 
-    // Dias da semana
-    const weekDaysData = Array.from({ length: 7 }, (_, i) => {
-      const day = addDays(startOfThisWeek, i);
-      const hasWorkout = completedThisWeek?.some(w => 
-        new Date(w.completed_at).toDateString() === day.toDateString()
-      );
-      return {
-        date: day,
-        dayName: format(day, 'EEE', { locale: ptBR }),
-        dayNumber: format(day, 'd'),
-        hasWorkout,
-        isToday: day.toDateString() === today.toDateString(),
-      };
-    });
-    setWeekDays(weekDaysData);
-
     // Determina próximo treino (circular baseado nos treinos completados)
     if (workouts && workouts.length > 0) {
       const nextWorkoutIndex = (completedThisWeek?.length || 0) % workouts.length;
@@ -148,6 +142,11 @@ export default function HomePage() {
     }
 
     setLoading(false);
+  }
+
+  function handleManualWorkoutAdded() {
+    // Recarrega os dados
+    loadData();
   }
 
   if (loading) {
@@ -175,6 +174,9 @@ export default function HomePage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Avatar className="w-12 h-12 border-2 border-primary">
+                {profile.avatar_url && (
+                  <AvatarImage src={profile.avatar_url} alt={profile.name} />
+                )}
                 <AvatarFallback className="bg-primary text-white font-bold">
                   {initials}
                 </AvatarFallback>
@@ -235,54 +237,23 @@ export default function HomePage() {
           </motion.div>
         </div>
 
-        {/* Calendário da Semana */}
+        {/* Calendário da Semana - Novo componente com scroll */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
         >
           <Card className="p-4">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-foreground">Esta Semana</h3>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-bold text-foreground">Seu Progresso</h3>
             </div>
             
-            <div className="flex gap-2 overflow-x-auto pb-2">
-              {weekDays.map((day, idx) => (
-                <motion.div
-                  key={idx}
-                  initial={{ scale: 0.8, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ delay: 0.3 + idx * 0.05 }}
-                  className={`
-                    flex-shrink-0 flex flex-col items-center gap-2 p-3 rounded-xl min-w-[64px]
-                    transition-all
-                    ${day.isToday 
-                      ? 'bg-foreground text-background scale-105' 
-                      : day.hasWorkout 
-                        ? 'bg-accent/10 border-2 border-accent' 
-                        : 'bg-muted'
-                    }
-                  `}
-                >
-                  <span className={`text-xs font-medium uppercase ${
-                    day.isToday ? 'text-background' : 'text-muted-foreground'
-                  }`}>
-                    {day.dayName}
-                  </span>
-                  <div className={`
-                    w-8 h-8 rounded-lg flex items-center justify-center font-bold
-                    ${day.isToday 
-                      ? 'bg-background text-foreground' 
-                      : day.hasWorkout 
-                        ? 'bg-accent text-white' 
-                        : 'bg-background'
-                    }
-                  `}>
-                    {day.dayNumber}
-                  </div>
-                </motion.div>
-              ))}
-            </div>
+            <WeekCalendar
+              userId={profile.id}
+              completedWorkouts={completedWorkouts}
+              manualWorkouts={manualWorkouts}
+              onManualWorkoutAdded={handleManualWorkoutAdded}
+            />
           </Card>
         </motion.div>
 

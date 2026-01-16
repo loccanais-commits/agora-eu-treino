@@ -30,18 +30,18 @@ export function WeightCelebration({
   ) || WEIGHT_COMPARISONS[WEIGHT_COMPARISONS.length - 1];
 
   const handleShare = async () => {
-    const text = `💪 Acabei de levantar ${totalWeight}kg no treino! Isso é como ${comparison.text}! 🔥`;
+    const shareText = `💪 Acabei de levantar ${totalWeight}kg no treino! Isso é como ${comparison.name}! 🔥`;
     
     if (navigator.share) {
       try {
-        await navigator.share({ text });
+        await navigator.share({ text: shareText });
       } catch (err) {
         // Fallback para copiar
-        navigator.clipboard.writeText(text);
+        navigator.clipboard.writeText(shareText);
         alert('Copiado para área de transferência!');
       }
     } else {
-      navigator.clipboard.writeText(text);
+      navigator.clipboard.writeText(shareText);
       alert('Copiado para área de transferência!');
     }
   };
@@ -118,7 +118,7 @@ export function WeightCelebration({
               Você levantou o peso de:
             </p>
             <p className="text-yellow-300 font-black text-2xl mt-2">
-              {comparison.text}
+              {comparison.name}
             </p>
           </motion.div>
 

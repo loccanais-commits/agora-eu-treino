@@ -5,11 +5,11 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PWAInstallButton } from '@/components/animated';
+import AvatarUpload from '@/components/AvatarUpload';
 import { 
   User, 
   Target, 
@@ -115,14 +115,15 @@ export default function PerfilPage() {
       setDaysPerWeek(profileData.days_per_week || 3);
       setCurrentWeight(profileData.current_weight?.toString() || '');
       
-      // Busca última medida
-      const { data: lastMeasurement } = await supabase
+      // Busca última medida (sem .single() para evitar erro 406)
+      const { data: measurementsData } = await supabase
         .from('user_measurements')
         .select('*')
         .eq('user_id', user.id)
         .order('measured_at', { ascending: false })
-        .limit(1)
-        .single();
+        .limit(1);
+
+      const lastMeasurement = measurementsData?.[0] || null;
 
       const waistVal = lastMeasurement?.waist?.toString() || '';
       const chestVal = lastMeasurement?.chest?.toString() || '';
@@ -284,13 +285,19 @@ export default function PerfilPage() {
       <div className="max-w-4xl mx-auto p-4 space-y-6">
         {/* User Info */}
         <Card className="p-6">
-          <div className="flex items-center gap-4 mb-6">
-            <Avatar className="w-20 h-20 border-4 border-primary">
-              <AvatarFallback className="bg-primary text-white text-2xl font-bold">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1">
+          <div className="flex flex-col sm:flex-row items-center gap-4 mb-6">
+            {/* Avatar com upload */}
+            <AvatarUpload
+              userId={profile.id}
+              currentUrl={profile.avatar_url}
+              name={profile.name}
+              size="lg"
+              onUploadComplete={(url) => {
+                setProfile({ ...profile, avatar_url: url });
+              }}
+            />
+            
+            <div className="flex-1 text-center sm:text-left">
               {/* Nome editável */}
               {editingName ? (
                 <div className="flex items-center gap-2">

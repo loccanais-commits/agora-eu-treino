@@ -31,7 +31,7 @@ export default function TreinoPage() {
   const [showRestTimer, setShowRestTimer] = useState(false);
   const [currentSetCompleted, setCurrentSetCompleted] = useState(-1);
 
-  const { time, isRunning, toggle: toggleTimer } = useTimer({ autoStart: true });
+  const { seconds, isRunning, toggle: toggleTimer, formattedTime } = useTimer(0, true);
 
   useEffect(() => {
     loadWorkout();
@@ -115,7 +115,7 @@ export default function TreinoPage() {
     if (!user) return;
 
     const now = new Date().toISOString();
-    const startedAt = new Date(Date.now() - time * 1000).toISOString();
+    const startedAt = new Date(Date.now() - seconds * 1000).toISOString();
 
     // Salva treino completado
     const { data: completedWorkout, error: workoutError } = await supabase
@@ -125,7 +125,7 @@ export default function TreinoPage() {
         workout_id: workout.id,
         started_at: startedAt,
         completed_at: now,
-        total_duration: time,
+        total_duration: seconds,
         exercises_completed: workout.workout_exercises?.map((we, idx) => ({
           exercise_id: we.exercise_id,
           sets_done: we.sets,
@@ -159,7 +159,7 @@ export default function TreinoPage() {
     // Mostra celebração
     setCelebrationData({
       totalWeight,
-      duration: Math.round(time / 60),
+      duration: Math.round(seconds / 60),
       exercisesCount: workout.workout_exercises?.length || 0,
     });
     setShowCelebration(true);
@@ -220,7 +220,7 @@ export default function TreinoPage() {
               <div className="flex items-center gap-4">
                 <div className="text-center">
                   <div className="text-4xl font-black tracking-tight font-mono">
-                    {formatTime(time)}
+                    {formattedTime}
                   </div>
                 </div>
                 <Button
@@ -269,7 +269,7 @@ export default function TreinoPage() {
                   {currentExercise?.name}
                 </h2>
                 <p className="text-purple-200 mb-4">
-                  {currentExerciseData.sets} séries • {currentExerciseData.reps} repetições
+                  {currentExerciseData.sets} séries • {currentExerciseData.reps_min}{currentExerciseData.reps_max && currentExerciseData.reps_max !== currentExerciseData.reps_min ? `-${currentExerciseData.reps_max}` : ''} repetições
                 </p>
 
                 {/* Sets Registration */}
@@ -319,7 +319,7 @@ export default function TreinoPage() {
           </Card>
 
           {/* Alternatives */}
-          {currentExercise?.alternatives && currentExercise.alternatives.length > 0 && (
+          {(currentExercise as any)?.alternatives && (currentExercise as any).alternatives.length > 0 && (
             <Card className="bg-white/10 backdrop-blur-xl border-white/20">
               <button
                 onClick={() => setShowAlternatives(!showAlternatives)}
@@ -337,7 +337,7 @@ export default function TreinoPage() {
 
               {showAlternatives && (
                 <div className="p-4 space-y-2 border-t border-white/10">
-                  {currentExercise.alternatives.map((alt: any, idx: number) => (
+                  {(currentExercise as any).alternatives.map((alt: any, idx: number) => (
                     <div 
                       key={idx}
                       className="p-4 bg-white/5 rounded-xl border border-white/10 hover:bg-white/10 transition-colors"

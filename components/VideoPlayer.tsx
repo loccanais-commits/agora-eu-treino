@@ -8,12 +8,17 @@ import {
 } from '@/components/ui/dialog';
 
 interface VideoPlayerProps {
-  videoUrl: string;
+  videoUrl?: string;
+  videoId?: string;
   title: string;
   onClose: () => void;
+  isOpen?: boolean;
 }
 
-export function VideoPlayer({ videoUrl, title, onClose }: VideoPlayerProps) {
+export function VideoPlayer({ videoUrl, videoId, title, onClose, isOpen = true }: VideoPlayerProps) {
+  // Usa videoId se fornecido, senão usa videoUrl
+  const url = videoId || videoUrl || '';
+  
   // Extrai apenas o ID do vídeo se for uma URL completa
   const extractVideoId = (url: string) => {
     // Se já é só o ID (11 caracteres), retorna direto
@@ -26,10 +31,10 @@ export function VideoPlayer({ videoUrl, title, onClose }: VideoPlayerProps) {
     return match ? match[1] : url;
   };
 
-  const cleanVideoId = extractVideoId(videoUrl);
+  const cleanVideoId = extractVideoId(url);
 
   return (
-    <Dialog open={true} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl w-[95vw] p-0">
         <DialogHeader className="p-6 pb-4">
           <DialogTitle>{title}</DialogTitle>

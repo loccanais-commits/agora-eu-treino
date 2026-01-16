@@ -35,10 +35,16 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
+  // Rotas públicas (não requerem autenticação)
+  const publicRoutes = ['/login', '/signup', '/forgot-password'];
+  const isPublicRoute = publicRoutes.some(route => request.nextUrl.pathname.startsWith(route));
+  
+  // Rotas protegidas (todas as outras exceto assets)
+  const protectedRoutes = ['/home', '/treinos', '/treino', '/progresso', '/perfil', '/amigos', '/onboarding'];
+  const isProtectedRoute = protectedRoutes.some(route => request.nextUrl.pathname.startsWith(route));
+
   // Proteger rotas do app principal
-  if (!user && !request.nextUrl.pathname.startsWith('/login') && 
-      !request.nextUrl.pathname.startsWith('/signup') && 
-      request.nextUrl.pathname.startsWith('/(main)')) {
+  if (!user && isProtectedRoute) {
     // No user, redirect to login
     const url = request.nextUrl.clone()
     url.pathname = '/login'
@@ -46,8 +52,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // Se usuário logado tenta acessar login/signup, redireciona pro home
-  if (user && (request.nextUrl.pathname.startsWith('/login') || 
-               request.nextUrl.pathname.startsWith('/signup'))) {
+  if (user && isPublicRoute) {
     const url = request.nextUrl.clone()
     url.pathname = '/home'
     return NextResponse.redirect(url)

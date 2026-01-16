@@ -1,12 +1,14 @@
 'use client';
 
 import { cn } from '@/lib/utils';
+import { CSSProperties } from 'react';
 
 interface SkeletonProps {
   className?: string;
+  style?: CSSProperties;
 }
 
-export function Skeleton({ className }: SkeletonProps) {
+export function Skeleton({ className, style }: SkeletonProps) {
   return (
     <div
       className={cn(
@@ -15,6 +17,7 @@ export function Skeleton({ className }: SkeletonProps) {
       )}
       style={{
         animation: 'shimmer 1.5s ease-in-out infinite',
+        ...style,
       }}
     />
   );
